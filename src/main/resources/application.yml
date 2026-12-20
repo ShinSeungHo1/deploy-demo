@@ -1,0 +1,31 @@
+spring:
+  application:
+    name: deploy-demo
+  lifecycle:
+    # Pod 종료 신호(SIGTERM)를 받으면 처리 중인 요청을 최대 20초까지 마무리하고 내려간다
+    timeout-per-shutdown-phase: 20s
+
+server:
+  port: 8080
+  shutdown: graceful
+
+# 쿠버네티스에서는 아래 환경변수로 값을 넣는다 (ConfigMap / Secret / Helm values)
+app:
+  greeting: ${GREETING:Hello from deploy-demo}
+  db-password: ${DB_PASSWORD:}
+  image-tag: ${IMAGE_TAG:unknown}
+  startup-delay-seconds: ${STARTUP_DELAY_SECONDS:0}
+  chaos:
+    enabled: ${CHAOS_ENABLED:true}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # 필요한 것만 연다. env, heapdump 등은 비밀 정보가 샐 수 있어서 열지 않는다
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true   # /actuator/health/liveness, /actuator/health/readiness
+      show-details: never

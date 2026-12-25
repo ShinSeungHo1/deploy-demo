@@ -3,7 +3,7 @@ pipeline {
   tools { jdk 'jdk-17' } // jdk 17버전
 
   environment {
-    APP_VERSION = '1.0.0'
+    APP_VERSION = '1.0.1'
     BUILD_DATE  = sh(script: 'date +%y%m%d.%H%M%S', returnStdout: true).trim()
     TAG         = "${APP_VERSION}-${BUILD_DATE}"
     IMAGE       = 'seunghoshin/deploy-demo'
@@ -50,13 +50,13 @@ pipeline {
       steps {
         dir('release') {
           sh """
-            sed -i 's|^ tag:.*| tag: "${TAG}"|' helm/deploy-demo/values-dev.yaml
+            sed -i 's|^  tag:.*|  tag: "${TAG}"|' helm/deploy-demo/values-dev.yaml
             git config user.name 'jenkins'
-            git config user.email 'jenkins
+            git config user.email 'jenkins@cicd-server'
             git add helm/deploy-demo/values-dev.yaml
             git commit -m '[deploy] depoy-demo ${TAG}'
           """
-          withCredentials([usernamePassword(credentialIds: 'github-token', usernameVaribale: 'GH_USER', passwordVariables: 'GH_TOKEN')]) {
+          withCredentials([usernamePassword(credentialsId: 'github-token', usernameVaribale: 'GH_USER', passwordVariable: 'GH_TOKEN')]) {
             sh 'git push https://$GH_USER:$GH_TOKEN@github.com/ShinSeungHo1/deploy-demo-release.git HEAD:main'
           }
         }

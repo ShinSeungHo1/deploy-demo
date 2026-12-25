@@ -43,6 +43,23 @@ pipeline {
       }
     }
 
+    stage('태크 수정 커밋') {
+      steps {
+        dir('release') {
+          sh """
+            sed -i 's|^ tag:.*| tag: "${TAG}"|' helm/deploy-demo/values-dev.yaml
+            git config user.name 'jenkins'
+            git config user.email 'jenkins
+            git add helm/deploy-demo/values-dev.yaml
+            git commit -m '[deploy] depoy-demo ${TAG}'
+          """
+          withCredentials([usernamePassword(credentialIds: 'github-token', usernameVaribale: 'GH_USER', passwordVariables: 'GH_TOKEN')]) {
+            sh 'git push https://$GH_USER:$GH_TOKEN@github.com/ShinSeungHo1/deploy-demo-release.git HEAD:main'
+          }
+        }
+      }
+    }
+
     stage('핼름 베포') {
       steps {
         withCredentials([file(credentialsId: 'k8s_master_config', variable: 'KUBECONFIG')]) {

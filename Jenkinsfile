@@ -38,7 +38,10 @@ pipeline {
     stage('릴리즈 저장소 체크 아웃') {
       steps {
         dir('release') {
-          git branch: 'main', url: "${RELEASE_URL}"
+          git branch: 'main', 
+              url: "${RELEASE_URL}",
+              changelog: false,
+              poll: false
         }
       }
     }
@@ -56,18 +59,6 @@ pipeline {
           withCredentials([usernamePassword(credentialIds: 'github-token', usernameVaribale: 'GH_USER', passwordVariables: 'GH_TOKEN')]) {
             sh 'git push https://$GH_USER:$GH_TOKEN@github.com/ShinSeungHo1/deploy-demo-release.git HEAD:main'
           }
-        }
-      }
-    }
-
-    stage('핼름 베포') {
-      steps {
-        withCredentials([file(credentialsId: 'k8s_master_config', variable: 'KUBECONFIG')]) {
-          sh """
-            helm upgrade --install deploy-demo ./release/helm/deploy-demo \\
-            -f ./release/helm/deploy-demo/values-dev.yaml -n demo-dev \\
-            --set image.tag=${TAG} --wait --timeout 5m
-          """
         }
       }
     }

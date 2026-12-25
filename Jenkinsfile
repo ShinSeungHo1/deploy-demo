@@ -5,7 +5,7 @@ pipeline {
   environment {
     APP_VERSION = '1.0.0'
     BUILD_DATE  = sh(script: 'date +%y%m%d.%H%M%S', returnStdout: true).trim()
-    TAG         = "${APP_VERSION}-${BUILE_DATE}"
+    TAG         = "${APP_VERSION}-${BUILD_DATE}"
     IMAGE       = 'seunghoshin/deploy-demo'
     RELEASE_URL = 'https://github.com/ShinSeungHo1/deploy-demo-release.git'
   }
@@ -24,7 +24,7 @@ pipeline {
           sh 'echo "$DH_TOKEN" | docker login -u "$DH_USER" --password-stdin'
         }
 
-        sh "docker build -t ${IMAGE}:${TAG}}"
+        sh "docker build -t ${IMAGE}:${TAG} ."
         sh "docker push ${IMAGE}:${TAG}"
       }
       post {

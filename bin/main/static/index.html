@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>deploy-demo 배포 상태</title>
+    <style>
+      :root {
+        --bg: #f6f7f9;
+        --card: #ffffff;
+        --text: #1d2330;
+        --muted: #6b7280;
+        --line: #e5e7eb;
+        --ok: #15803d;
+        --ok-bg: #dcfce7;
+        --bad: #b91c1c;
+        --bad-bg: #fee2e2;
+        --accent: #2563eb;
+        --new: #fef9c3;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+          -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo",
+          sans-serif;
+      }
+      main {
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 32px 20px 48px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      h1 {
+        font-size: 22px;
+        margin: 0;
+      }
+      .sub {
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 4px;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .badge.ok {
+        background: var(--ok-bg);
+        color: var(--ok);
+      }
+      .badge.bad {
+        background: var(--bad-bg);
+        color: var(--bad);
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 12px;
+        margin-top: 20px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 14px 16px;
+      }
+      .label {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .value {
+        font-size: 18px;
+        font-weight: 600;
+        margin-top: 4px;
+        word-break: break-all;
+      }
+      .value.mono,
+      td.mono {
+        font-family: ui-monospace, Consolas, monospace;
+      }
+      h2 {
+        font-size: 15px;
+        margin: 28px 0 8px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        overflow: hidden;
+        font-size: 13px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--line);
+      }
+      th {
+        background: #f9fafb;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      tr:last-child td {
+        border-bottom: none;
+      }
+      tr.fresh td {
+        background: var(--new);
+      }
+      .controls {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      button {
+        border: 1px solid var(--line);
+        background: var(--card);
+        border-radius: 8px;
+        padding: 6px 12px;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .note {
+        color: var(--muted);
+        font-size: 12px;
+        margin-top: 8px;
+        line-height: 1.6;
+      }
+      .error {
+        margin-top: 16px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: var(--bad-bg);
+        color: var(--bad);
+        font-size: 13px;
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>deploy-demo 배포 상태</h1>
+          <div class="sub">
+            Jenkins → Docker Hub → Git → ArgoCD → Kubernetes
+          </div>
+        </div>
+        <div class="controls">
+          <span id="ready" class="badge bad"
+            ><span class="dot"></span>확인 중</span
+          >
+          <button id="toggle" type="button">일시정지</button>
+        </div>
+      </header>
+
+      <div id="error" class="error">
+        API에 연결할 수 없어요. Pod가 아직 Ready가 아니거나, Service로 접속하지
+        않았을 수 있어요.
+      </div>
+
+      <section class="grid">
+        <div class="card">
+          <div class="label">응답한 Pod</div>
+          <div class="value mono" id="pod">-</div>
+        </div>
+        <div class="card">
+          <div class="label">앱 버전 (build.gradle)</div>
+          <div class="value" id="appVersion">-</div>
+        </div>
+        <div class="card">
+          <div class="label">이미지 태그</div>
+          <div class="value mono" id="imageTag">-</div>
+        </div>
+        <div class="card">
+          <div class="label">빌드 시각 (KST)</div>
+          <div class="value" id="buildTime">-</div>
+        </div>
+        <div class="card">
+          <div class="label">Spring 프로필</div>
+          <div class="value" id="profiles">-</div>
+        </div>
+        <div class="card">
+          <div class="label">DB 비밀번호 설정</div>
+          <div class="value" id="dbPassword">-</div>
+        </div>
+      </section>
+
+      <div class="card" style="margin-top: 12px">
+        <div class="label">GREETING (ConfigMap)</div>
+        <div class="value" id="greeting">-</div>
+      </div>
+
+      <h2>지금까지 응답한 Pod</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Pod</th>
+            <th>이미지 태그</th>
+            <th>응답 횟수</th>
+            <th>마지막 응답</th>
+          </tr>
+        </thead>
+        <tbody id="pods">
+          <tr>
+            <td colspan="4">아직 기록이 없어요.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="note">
+        2초마다 <code>/api/version</code>, <code>/api/config</code>,
+        <code>/actuator/health/readiness</code>를 호출해요. 새 태그로 배포되면
+        Pod 이름과 이미지 태그가 바뀌는 순간을 이 표에서 볼 수 있어요. 노란 줄은
+        처음 응답한 Pod예요.
+      </p>
+      <p class="note" id="updated">-</p>
+    </main>
+
+    <script>
+      const INTERVAL_MS = 2000;
+      const seen = new Map();
+      let timer = null;
+
+      const $ = (id) => document.getElementById(id);
+
+      function toKst(iso) {
+        if (!iso) return "-";
+        const d = new Date(iso);
+        if (isNaN(d)) return iso;
+        return d.toLocaleString("ko-KR", {
+          timeZone: "Asia/Seoul",
+          hour12: false,
+        });
+      }
+
+      async function getJson(path) {
+        const res = await fetch(path, { cache: "no-store" });
+        if (!res.ok) throw new Error(path + " " + res.status);
+        return res.json();
+      }
+
+      function setReady(ok) {
+        const el = $("ready");
+        el.className = "badge " + (ok ? "ok" : "bad");
+        el.innerHTML =
+          '<span class="dot"></span>' + (ok ? "Ready" : "Not Ready");
+      }
+
+      function renderPods() {
+        const rows = [...seen.entries()]
+          .sort((a, b) => b[1].last - a[1].last)
+          .map(([pod, info]) => {
+            const fresh =
+              Date.now() - info.first < 10000 ? ' class="fresh"' : "";
+            return (
+              "<tr" +
+              fresh +
+              ">" +
+              '<td class="mono">' +
+              pod +
+              "</td>" +
+              '<td class="mono">' +
+              info.tag +
+              "</td>" +
+              "<td>" +
+              info.count +
+              "</td>" +
+              "<td>" +
+              new Date(info.last).toLocaleTimeString("ko-KR", {
+                hour12: false,
+              }) +
+              "</td></tr>"
+            );
+          });
+        $("pods").innerHTML = rows.length
+          ? rows.join("")
+          : '<tr><td colspan="4">아직 기록이 없어요.</td></tr>';
+      }
+
+      async function refresh() {
+        try {
+          const [version, config] = await Promise.all([
+            getJson("/api/version"),
+            getJson("/api/config"),
+          ]);
+          $("error").style.display = "none";
+
+          $("pod").textContent = version.pod || "-";
+          $("appVersion").textContent = version.appVersion || "-";
+          $("imageTag").textContent = version.imageTag || "-";
+          $("buildTime").textContent = toKst(version.buildTime);
+          $("profiles").textContent = Array.isArray(config.profiles)
+            ? config.profiles.join(", ")
+            : config.profiles || "-";
+          $("greeting").textContent = config.greeting || "-";
+          $("dbPassword").textContent = config.dbPasswordConfigured
+            ? "설정됨"
+            : "없음";
+
+          const now = Date.now();
+          const key = version.pod || "unknown";
+          const info = seen.get(key) || {
+            count: 0,
+            first: now,
+            tag: version.imageTag || "-",
+          };
+          info.count += 1;
+          info.last = now;
+          info.tag = version.imageTag || info.tag;
+          seen.set(key, info);
+          renderPods();
+        } catch (e) {
+          $("error").style.display = "block";
+        }
+
+        try {
+          const health = await getJson("/actuator/health/readiness");
+          setReady(health.status === "UP");
+        } catch (e) {
+          setReady(false);
+        }
+
+        $("updated").textContent =
+          "마지막 갱신: " +
+          new Date().toLocaleTimeString("ko-KR", { hour12: false });
+      }
+
+      function start() {
+        refresh();
+        timer = setInterval(refresh, INTERVAL_MS);
+        $("toggle").textContent = "일시정지";
+      }
+      function stop() {
+        clearInterval(timer);
+        timer = null;
+        $("toggle").textContent = "다시 시작";
+      }
+
+      $("toggle").addEventListener("click", () => (timer ? stop() : start()));
+      start();
+    </script>
+  </body>
+</html>

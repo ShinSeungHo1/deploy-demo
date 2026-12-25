@@ -3,7 +3,7 @@ pipeline {
   tools { jdk 'jdk-17' } // jdk 17버전
 
   environment {
-    APP_VERSION = '1.0.1'
+    APP_VERSION = '1.0.2'
     BUILD_DATE  = sh(script: 'date +%y%m%d.%H%M%S', returnStdout: true).trim()
     TAG         = "${APP_VERSION}-${BUILD_DATE}"
     IMAGE       = 'seunghoshin/deploy-demo'
